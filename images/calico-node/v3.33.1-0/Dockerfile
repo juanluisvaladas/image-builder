@@ -1,19 +1,19 @@
-# https://github.com/projectcalico/calico/blob/v3.32.2/node/Dockerfile
+# https://github.com/projectcalico/calico/blob/v3.33.1/node/Dockerfile
 
 ARG \
-  VERSION=3.32.2 \
-  HASH=4f5e90d613347a0024e6f2fea201ae2c576a0c9bba5296df1a10ce93de1f939e \
-  GIT_REVISION=db255c554b929afd73552fd3ac81d691107a1607 \
-  IPSET_VERSION=7.23 \
-  IPSET_HASH=5a43c790abf157a55db5a9a22cb5f28a225f5c7969beda81566a2259aa82c9d852979eb805b11b4347f47c6a0c2cc4de6f14e4733bee5b562844422a45fb9dab \
-  # https://github.com/projectcalico/calico/blob/v3.32.2/metadata.mk#L42-43
+  VERSION=3.33.1 \
+  HASH=286941bc638e4a07585d6631804b3efd9815ed2561cb6b73575f6b6f654bb456 \
+  GIT_REVISION=d95e175f6be5a0e8ed29645ac8faedf08bd800e7 \
+  IPSET_VERSION=7.24 \
+  IPSET_HASH=18ccb49bd38083f0556b11e1d17f43791c52a2b094c9a500b6f770796b17e8e70c3860a628eac2252eb672b1fc9de734d3a0e0823d61dd9be7b4188adc6dd214 \
+  # https://github.com/projectcalico/calico/blob/v3.33.1/metadata.mk#L55
   BIRD_COMMIT=9111ec3c3ff3e769727a5940d3d829a0be8b5201 \
   BIRD_HASH=5aaf11e2f0ba3c44cdf27746c0b5da631befd67636579ff5e2ac65b144bee0b3 \
-  ALPINE_IMAGE=docker.io/library/alpine:3.24.2 \
-  BUILDER_IMAGE=docker.io/library/golang:1.27.1-alpine3.24 \
+  ALPINE_IMAGE=docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc \
+  BUILDER_IMAGE=docker.io/library/golang:1.27.5-alpine3.25@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d \
   IPTABLES_VERSION=1.8.13 \
   IPTABLES_HASH=1afcd33da9e8f913ace6a2126788162e207e26f5d5e29c6573c0e581ffc58b99 \
-  # https://github.com/projectcalico/calico/blob/v3.32.2/metadata.mk#L73-L74
+  # https://github.com/projectcalico/calico/blob/v3.33.1/metadata.mk#L86-L87
   NFTABLES_VERSION=1.1.1 \
   NFTABLES_HASH=6358830f3a64f31e39b0ad421d7dadcd240b72343ded48d8ef13b8faf204865a
 
@@ -22,8 +22,7 @@ RUN apk add --no-cache git
 
 ARG VERSION HASH
 WORKDIR /go/src/calico
-RUN --mount=from=patches,target=/run/patches,ro \
-  --mount=type=tmpfs,target=/tmp \
+RUN --mount=type=tmpfs,target=/tmp \
   set -euo pipefail \
   && wget -qO /tmp/sources.tar.gz https://github.com/projectcalico/calico/archive/refs/tags/v$VERSION.tar.gz \
   && { echo $HASH /tmp/sources.tar.gz | sha256sum -c -; } \
@@ -31,8 +30,7 @@ RUN --mount=from=patches,target=/run/patches,ro \
   && find . -type f -exec stat -c '%Y' {} \; | sort -n -u | tail -1 >/tmp/source-date-epoch \
   && read -r SOURCE_DATE_EPOCH </tmp/source-date-epoch \
   && touch -d "@$SOURCE_DATE_EPOCH" /tmp/source-date-epoch \
-  && mv -T /tmp/source-date-epoch .source-date-epoch \
-  && git apply /run/patches/*.patch
+  && mv -T /tmp/source-date-epoch .source-date-epoch
 RUN go mod download
 
 ARG TARGETARCH GIT_REVISION
@@ -44,15 +42,15 @@ RUN --mount=type=cache,id=calico-gocache-$TARGETARCH,target=/root/.cache/go-buil
   && export CGO_ENABLED=0 \
   && LDFLAGS='-s -w' \
   && LDFLAGS="$LDFLAGS -X github.com/projectcalico/calico/pkg/buildinfo.Version=v$VERSION" \
-  # https://github.com/projectcalico/calico/blob/v3.32.2/lib.Makefile#L229-L233
+  # https://github.com/projectcalico/calico/blob/v3.33.1/lib.Makefile#L274-L276
   && LDFLAGS="$LDFLAGS -X github.com/projectcalico/calico/pkg/buildinfo.BuildDate=$(date -u -d @$SOURCE_DATE_EPOCH +'%FT%T%z')" \
   && LDFLAGS="$LDFLAGS -X github.com/projectcalico/calico/pkg/buildinfo.GitRevision=$GIT_REVISION" \
   && go build \
     -mod=readonly -trimpath -buildvcs=false \
     -ldflags "$LDFLAGS" \
-    -o . \
-    ./node/cmd/calico-node ./node/cmd/mountns \
-  && chmod u+s mountns
+    -o /out/ \
+    ./cmd/calico ./node/cmd/mountns \
+  && chmod u+s /out/mountns
 
 FROM $ALPINE_IMAGE AS ipset
 RUN apk add --no-cache \
@@ -60,10 +58,10 @@ RUN apk add --no-cache \
   libmnl-dev libmnl-static
 
 ARG IPSET_VERSION IPSET_HASH
-RUN curl -sSLo ipset.tar.bz2 "http://ipset.netfilter.org/ipset-$IPSET_VERSION.tar.bz2" \
-  && { echo $IPSET_HASH ipset.tar.bz2 | sha512sum -c -; } \
-  && mkdir -p /src/ipset && tar xf "ipset.tar.bz2" --strip-components=1 -C /src/ipset \
-  && rm -- "ipset.tar.bz2"
+RUN curl -sSLo /tmp/ipset.tar.bz2 "https://ipset.netfilter.org/ipset-$IPSET_VERSION.tar.bz2" \
+  && { echo $IPSET_HASH /tmp/ipset.tar.bz2 | sha512sum -c -; } \
+  && mkdir -p /src/ipset && tar xf /tmp/ipset.tar.bz2 --strip-components=1 -C /src/ipset \
+  && rm -- /tmp/ipset.tar.bz2
 
 WORKDIR /src/ipset
 RUN printf '#!/usr/bin/env sh\nexec cc -static "$@"\n' >/src/cc-static && chmod +x /src/cc-static
@@ -157,7 +155,7 @@ RUN --mount=from=nftables-sources,source=/nftables,target=/run/stage/nftables,ro
   set -euo pipefail \
   && cp -a /run/stage/nftables / \
   && cd /nftables \
-  # https://github.com/projectcalico/calico/blob/v3.32.2/hack/rpms/nftables/nftables.spec#L45
+  # https://github.com/projectcalico/calico/blob/v3.33.1/hack/rpms/nftables/nftables.spec#L45
   && ./configure --disable-man-doc --with-json --without-cli --enable-static --disable-shared \
   && make -j$(nproc) LDFLAGS=-all-static \
   && strip src/nft \
@@ -168,15 +166,14 @@ RUN --mount=from=nftables-sources,source=/nftables,target=/run/stage/nftables,ro
 FROM --platform=$BUILDPLATFORM $BUILDER_IMAGE AS iptables-wrapper
 RUN apk add --no-cache patch make
 
-ARG IPTABLES_WRAPPER_VERSION=06cad2ec6cb5ed0945b383fb185424c0a67f55eb
-ARG IPTABLES_WRAPPER_HASH=fde9ccd22b337fd297180cd21938c0a82030187fc29aabb6800472295d62752a
+ARG IPTABLES_WRAPPER_VERSION=2deed57c5147181fb072cbe684121438cd1b4b8e
+ARG IPTABLES_WRAPPER_HASH=151eb85bd67c622560c2183da3d5f39cd37808037c7fefd8ad135de9b05d3dd0
 
 WORKDIR /go/src/iptables-wrapper
 RUN --mount=type=tmpfs,target=/tmp \
   wget -qO /tmp/sources.tar.gz https://github.com/kubernetes-sigs/iptables-wrappers/archive/$IPTABLES_WRAPPER_VERSION.tar.gz \
   && { echo $IPTABLES_WRAPPER_HASH /tmp/sources.tar.gz | sha256sum -c -; } \
   && tar xf /tmp/sources.tar.gz --strip-components=1
-RUN go mod download
 
 ARG TARGETARCH
 RUN --mount=source=files,target=/run/stage/files,ro \
@@ -196,16 +193,15 @@ ARG TARGETARCH
 
 RUN apk add --no-cache bash iputils iproute2 conntrack-tools runit ca-certificates
 
-# Copy the calico-node binary from the builder image
-COPY --from=builder /go/src/calico/calico-node /usr/bin/calico-node
-COPY --from=builder /go/src/calico/mountns /usr/bin/mountns
+# Copy the combined calico binary from the builder image
+COPY --from=builder /out/calico /usr/bin/calico
+COPY --from=builder /out/mountns /usr/bin/mountns
 
 COPY --from=ipset /usr/local/sbin/ipset /usr/sbin/ipset
 COPY --from=ipset /src/ipset/ChangeLog /usr/share/doc/ipset/ChangeLog
 
 # Copy the config etc filesystem from builder
 COPY --from=builder /go/src/calico/node/filesystem/ /
-COPY --from=builder /go/src/calico/confd/etc/ /etc/
 
 # Change permissions to make confd templates and output available in /etc/calico
 # to all container users.
@@ -221,8 +217,8 @@ COPY --from=iptables \
   /usr/local/sbin/ip6tables* \
   /sbin/
 RUN --mount=from=iptables-wrapper,source=/go/src/iptables-wrapper,target=/run/stage/iptables-wrapper,ro \
-  cp -a /run/stage/iptables-wrapper/iptables-wrapper-installer.sh /run/stage/iptables-wrapper/iptables-wrapper / \
-  && /iptables-wrapper-installer.sh
+  cp -a /run/stage/iptables-wrapper/iptables-wrapper /sbin/iptables-wrapper \
+  && /sbin/iptables-wrapper install
 
 COPY --from=nftables /dist/nft /usr/sbin/nft
 
