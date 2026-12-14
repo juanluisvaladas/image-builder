@@ -1,6 +1,6 @@
 --- a/go.mod
 +++ b/go.mod
-@@ -14,7 +14,7 @@
+@@ -15,7 +15,7 @@
  	github.com/stretchr/testify v1.12.1
  	go.uber.org/goleak v1.3.0
  	go.uber.org/mock v0.6.0
@@ -9,7 +9,7 @@
  	google.golang.org/grpc v1.84.0
  	google.golang.org/protobuf v1.36.12
  	k8s.io/api v0.37.0
-@@ -70,9 +70,9 @@
+@@ -71,9 +71,9 @@
  	go.yaml.in/yaml/v2 v2.4.4 // indirect
  	go.yaml.in/yaml/v3 v3.0.5 // indirect
  	golang.org/x/oauth2 v0.36.0 // indirect
@@ -24,7 +24,7 @@
  	gopkg.in/evanphx/json-patch.v4 v4.13.0 // indirect
 --- a/go.sum
 +++ b/go.sum
-@@ -138,24 +138,24 @@
+@@ -140,24 +140,24 @@
  go.yaml.in/yaml/v3 v3.0.4/go.mod h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=
  go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
  go.yaml.in/yaml/v3 v3.0.5/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=

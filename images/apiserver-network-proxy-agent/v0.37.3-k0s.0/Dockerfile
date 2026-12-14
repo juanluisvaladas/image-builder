@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 ARG \
-  VERSION=0.37.2 \
-  HASH=1c78dbf8990e4c49e95e31ba3a382add296a3b5d7b1ed83436b3aa8dbb7db1a0 \
-  BUILDIMAGE=docker.io/library/golang:1.27.5-alpine3.25@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d \
+  VERSION=0.37.3 \
+  HASH=b60cd29ff54fbb8fce570c24f5a45035279d7ef5afad0035505d9f3c6c220247 \
+  BUILDIMAGE=docker.io/library/golang:1.27.5-alpine3.25@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 \
   DISTROLESS_BASEIMAGE=gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 \
   WINDOWS_VERSION=
 
