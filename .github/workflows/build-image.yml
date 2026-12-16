@@ -57,7 +57,7 @@ jobs:
           esac
 
           case "$FOLDER" in
-          apiserver-network-proxy*) includeWindows=true ;;
+          apiserver-network-proxy* | pause*) includeWindows=true ;;
           *) includeWindows= ;;
           esac
 
